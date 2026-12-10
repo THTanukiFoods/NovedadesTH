@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal Talento Humano — Solicitudes y Seguimiento</title>
+  <style>
+    :root {
+      --brand-red: #d90b1c;
+      --brand-red-dark: #a80614;
+      --brand-red-soft: #fff1f2;
+      --ink-dark: #1f2328;
+      --ink-muted: #5c636d;
+      --sketch-gray: #8c929a;
+      --paper-bg: #f7f5f2;
+      --card-bg: #ffffff;
+      --border-soft: #e4dfd7;
+      --ok-bg: #ecfdf5;
+      --ok-text: #065f46;
+      --warn-bg: #fffbeb;
+      --warn-text: #92400e;
+      --info-bg: #f3f4f6;
+      --info-text: #1f2937;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+
+    body {
+      background-color: var(--paper-bg);
+      color: var(--ink-dark);
+      line-height: 1.45;
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Cenefa lateral inspirada en Banner.png */
+    .greca-left, .greca-right {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      width: 34px;
+      background-image: url("https://lh3.googleusercontent.com/d/11Ia9OStnf8nwXkEmVoneTEHFe1EG7uoW");
+      background-repeat: repeat-y;
+      background-size: 34px auto;
+      opacity: 0.16;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .greca-left { left: 0; }
+    .greca-right { right: 0; transform: scaleX(-1); }
+
+    /* Ilustraciones ornamentales sutiles (Peces Koi y Casa Japonesa) */
+    .deco-koi {
+      position: fixed;
+      bottom: 14px;
+      left: 44px;
+      width: 110px;
+      height: auto;
+      opacity: 0.14;
+      pointer-events: none;
+      z-index: 0;
+      object-fit: contain;
+    }
+    .deco-casa {
+      position: fixed;
+      bottom: 10px;
+      right: 44px;
+      width: 175px;
+      height: auto;
+      opacity: 0.13;
+      pointer-events: none;
+      z-index: 0;
+      object-fit: contain;
+    }
+
+    header {
+      position: relative;
+      z-index: 2;
+      background: linear-gradient(90deg, var(--brand-red-dark) 0%, var(--brand-red) 55%, #2b2d31 100%);
+      color: #fff;
+      padding: 12px 28px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid var(--sketch-gray);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: 0.3px;
+    }
+    .brand-logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #fff;
+      padding: 2px;
+      object-fit: contain;
+      border: 2px solid #fff;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+    }
+    .brand-sub {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: #ffe4e6;
+      letter-spacing: 0.2px;
+    }
+
+    .session-bar { display: flex; align-items: center; gap: 10px; font-size: 0.88rem; }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1180px;
+      margin: 24px auto;
+      padding: 0 46px;
+    }
+
+    .card {
+      position: relative;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid var(--border-soft);
+      border-top: 4px solid var(--brand-red);
+      border-radius: 12px;
+      padding: 22px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 14px rgba(31, 35, 40, 0.05);
+    }
+
+    h2 { font-size: 1.15rem; margin-bottom: 14px; color: var(--ink-dark); }
+    h3 { font-size: 1rem; margin-bottom: 10px; color: var(--ink-dark); }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+
+    label { display: block; font-size: 0.84rem; font-weight: 600; margin-bottom: 5px; color: #374151; }
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid #d5d0c8;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      background: #fff;
+      color: var(--ink-dark);
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--brand-red);
+      box-shadow: 0 0 0 3px rgba(217, 11, 28, 0.12);
+    }
+    textarea { min-height: 85px; resize: vertical; }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: transform 0.08s ease, background 0.15s ease, opacity 0.15s ease;
+    }
+    button:active { transform: scale(0.99); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--brand-red); color: #fff; }
+    .btn-primary:hover { background: var(--brand-red-dark); }
+    .btn-dark { background: var(--ink-dark); color: #fff; }
+    .btn-outline { background: #fff; color: var(--ink-dark); border: 1px solid #cfd4dc; }
+    .btn-outline:hover { background: var(--brand-red-soft); border-color: var(--brand-red); color: var(--brand-red-dark); }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
+
+    .login-box { max-width: 430px; margin: 36px auto; text-align: left; }
+    .login-header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .login-logo {
+      width: 84px;
+      height: 84px;
+      object-fit: contain;
+      margin-bottom: 8px;
+    }
+
+    .msg { padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; font-size: 0.9rem; display: none; }
+    .msg.error { display: block; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+    .msg.ok { display: block; background: var(--ok-bg); color: var(--ok-text); border: 1px solid #a7f3d0; }
+
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .tab-btn { background: #e8e4dd; color: var(--ink-dark); }
+    .tab-btn.active { background: var(--brand-red); color: #fff; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 10px; border-bottom: 1px solid var(--border-soft); text-align: left; vertical-align: top; }
+    th { background: #faf8f5; font-weight: 700; color: #374151; white-space: nowrap; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .b-rad { background: var(--info-bg); color: var(--info-text); }
+    .b-tra { background: var(--warn-bg); color: var(--warn-text); }
+    .b-cer { background: var(--ok-bg); color: var(--ok-text); }
+
+    .hidden { display: none !important; }
+    .muted { color: var(--ink-muted); font-size: 0.82rem; }
+
+    @media (max-width: 720px) {
+      .container { padding: 0 18px; margin: 14px auto; }
+      .greca-left, .greca-right, .deco-koi, .deco-casa { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Adornos visuales de marca (Google Drive público) -->
+  <div class="greca-left" aria-hidden="true"></div>
+  <div class="greca-right" aria-hidden="true"></div>
+  <img src="https://lh3.googleusercontent.com/d/1IAI6cmz4349r6gJQ1Bhfob7W-5vS56H5" alt="" class="deco-koi" aria-hidden="true" />
+  <img src="https://lh3.googleusercontent.com/d/18kDZRPfTGdDkln0BGuyEdHKaO1gyyfUG" alt="" class="deco-casa" aria-hidden="true" />
+
+  <header>
+    <div class="brand">
+      <img src="https://lh3.googleusercontent.com/d/1vqNEsuYR8NW2zxw2JR4b_a9H4j-in9a_" alt="Logo Ajisen" class="brand-logo" />
+      <div>
+        PORTAL TALENTO HUMANO
+        <span class="brand-sub">Radicación y seguimiento de solicitudes • Chapinero y Usaquén</span>
+      </div>
+    </div>
+    <div id="sessionBar" class="session-bar hidden">
+      <span id="userBadge"></span>
+      <button class="btn-outline btn-sm" onclick="cargarDatos()">Actualizar</button>
+      <button class="btn-dark btn-sm" onclick="cerrarSesion()">Salir</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div id="globalMsg" class="msg"></div>
+
+    <!-- LOGIN -->
+    <section id="loginView" class="card login-box">
+      <div class="login-header">
+        <img src="https://lh3.googleusercontent.com/d/1vqNEsuYR8NW2zxw2JR4b_a9H4j-in9a_" alt="Logo Ajisen" class="login-logo" />
+        <h2>Iniciar sesión</h2>
+        <p class="muted">Ingresa con tu usuario y contraseña asignados por Talento Humano.</p>
+      </div>
+      <form id="loginForm">
+        <div style="margin-bottom:12px;">
+          <label for="loginUsuario">Usuario o correo</label>
+          <input type="text" id="loginUsuario" required autocomplete="username" />
+        </div>
+        <div style="margin-bottom:16px;">
+          <label for="loginPassword">Contraseña</label>
+          <input type="password" id="loginPassword" required autocomplete="current-password" />
+        </div>
+        <button type="submit" class="btn-primary" style="width:100%;">Ingresar</button>
+      </form>
+    </section>
+
+    <!-- APP PRINCIPAL -->
+    <main id="appView" class="hidden">
+
+      <!-- VISTA LÍDER -->
+      <section id="liderView" class="hidden">
+        <div class="card">
+          <h2>Radicar nueva solicitud a Talento Humano</h2>
+          <form id="solicitudForm">
+            <div class="grid-4" style="margin-bottom:12px;">
+              <div>
+                <label for="sedeInput">Sede</label>
+                <select id="sedeInput" required>
+                  <option value="Chapinero">Chapinero</option>
+                  <option value="Usaquén">Usaquén</option>
+                </select>
+              </div>
+              <div>
+                <label for="categoriaInput">Categoría</label>
+                <select id="categoriaInput" required>
+                  <option value="Operativa">Operativa</option>
+                  <option value="Disciplinarios">Disciplinarios</option>
+                  <option value="Selección">Selección</option>
+                  <option value="SST">SST</option>
+                  <option value="Accesos/Biometría">Accesos/Biometría</option>
+                </select>
+              </div>
+              <div>
+                <label for="diasInput">Tiempo estimado (días hábiles)</label>
+                <select id="diasInput" required>
+                  <option value="2">2 días hábiles</option>
+                  <option value="5" selected>5 días hábiles</option>
+                  <option value="10">10 días hábiles</option>
+                </select>
+              </div>
+              <div>
+                <label for="tituloInput">Título principal</label>
+                <input type="text" id="tituloInput" placeholder="Ej. Novedad turno / contrato" required />
+              </div>
+            </div>
+            <div style="margin-bottom:14px;">
+              <label for="descripcionInput">Descripción detallada</label>
+              <textarea id="descripcionInput" placeholder="Describe la solicitud, fechas o personas involucradas..." required></textarea>
+            </div>
+            <button type="submit" class="btn-primary">Radicar solicitud</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Mis solicitudes</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Radicado</th>
+                  <th>Título / Detalle</th>
+                  <th>Sede / Cat.</th>
+                  <th>Plazo hábil</th>
+                  <th>Límite</th>
+                  <th>Estado</th>
+                  <th>Reit.</th>
+                  <th>Respuesta TH</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody id="liderTablaBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VISTA TALENTO HUMANO -->
+      <section id="thView" class="hidden">
+        <div class="tabs">
+          <button class="tab-btn active" id="tabTareasBtn" onclick="cambiarTabTH('tareas')">Tareas por gestionar</button>
+          <button class="tab-btn" id="tabUsuariosBtn" onclick="cambiarTabTH('usuarios')">Crear usuario / clave</button>
+        </div>
+
+        <div id="thTareasPanel" class="card">
+          <h2>Tablero de gestión — Talento Humano</h2>
+          <div class="grid-4" style="margin-bottom:16px;">
+            <div>
+              <label for="filtroSolicitante">Filtrar por solicitante</label>
+              <input type="text" id="filtroSolicitante" placeholder="Nombre o usuario..." oninput="renderTH()" />
+            </div>
+            <div>
+              <label for="filtroSede">Filtrar por sede</label>
+              <select id="filtroSede" onchange="renderTH()">
+                <option value="">Todas las sedes</option>
+                <option value="Chapinero">Chapinero</option>
+                <option value="Usaquén">Usaquén</option>
+              </select>
+            </div>
+            <div>
+              <label for="filtroDias">Días hábiles de ejecución</label>
+              <select id="filtroDias" onchange="renderTH()">
+                <option value="">Todos los plazos</option>
+                <option value="2">2 días hábiles</option>
+                <option value="5">5 días hábiles</option>
+                <option value="10">10 días hábiles</option>
+              </select>
+            </div>
+            <div>
+              <label for="filtroEstado">Estado</label>
+              <select id="filtroEstado" onchange="renderTH()">
+                <option value="ACTIVAS">Activas (Radicada / En Trámite)</option>
+                <option value="">Todas (incluye Cerradas)</option>
+                <option value="Radicada">Radicada</option>
+                <option value="En Trámite">En Trámite</option>
+                <option value="Cerrada">Cerrada</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Radicado</th>
+                  <th>Solicitante / Sede</th>
+                  <th>Título y Descripción</th>
+                  <th>Días / Límite</th>
+                  <th>Reit.</th>
+                  <th>Estado</th>
+                  <th>Observación / Cierre</th>
+                  <th>Guardar</th>
+                </tr>
+              </thead>
+              <tbody id="thTablaBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="thUsuariosPanel" class="card hidden">
+          <h2>Asignar usuario y contraseña a líderes</h2>
+          <form id="crearUsuarioForm">
+            <div class="grid-4" style="margin-bottom:12px;">
+              <div>
+                <label for="uNombre">Nombre completo</label>
+                <input type="text" id="uNombre" required />
+              </div>
+              <div>
+                <label for="uUsuario">Usuario / Correo de acceso</label>
+                <input type="text" id="uUsuario" required />
+              </div>
+              <div>
+                <label for="uPassword">Contraseña inicial</label>
+                <input type="password" id="uPassword" required />
+              </div>
+              <div>
+                <label for="uRol">Rol</label>
+                <select id="uRol">
+                  <option value="Lider">Lider</option>
+                  <option value="TH">TH</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid-2" style="margin-bottom:14px;">
+              <div>
+                <label for="uSede">Sede</label>
+                <select id="uSede">
+                  <option value="Chapinero">Chapinero</option>
+                  <option value="Usaquén">Usaquén</option>
+                  <option value="Todas">Todas</option>
+                </select>
+              </div>
+              <div>
+                <label for="uArea">Área</label>
+                <input type="text" id="uArea" placeholder="Ej. Operación, Cocina, Salón" required />
+              </div>
+            </div>
+            <button type="submit" class="btn-primary">Guardar usuario</button>
+          </form>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbxbKBSTu1ECE2HSrauVADNpRyDnB3ZMZUIwTxfakKAQzlKlw95RBe35O5nQov5w54G0/exec";
+
+    let sesion = null;
+    let solicitudesCache = [];
+
+    function mostrarMensaje(texto, tipo = "ok") {
+      const el = document.getElementById("globalMsg");
+      el.textContent = texto;
+      el.className = `msg ${tipo}`;
+      setTimeout(() => { el.className = "msg"; el.textContent = ""; }, 4500);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function apiPost(bodyObj) {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(bodyObj)
+      });
+      return res.json();
+    }
+
+    async function apiGet(paramsObj) {
+      const qs = new URLSearchParams(paramsObj).toString();
+      const res = await fetch(`${API_URL}?${qs}`);
+      return res.json();
+    }
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const usuario = document.getElementById("loginUsuario").value.trim();
+      const password = document.getElementById("loginPassword").value;
+
+      try {
+        const data = await apiPost({ action: "login", usuario, password });
+        if (!data.ok) return mostrarMensaje(data.error || "Error al iniciar sesión", "error");
+        sesion = data.user;
+        sessionStorage.setItem("portal_th_sesion", JSON.stringify(sesion));
+        iniciarApp();
+      } catch (err) {
+        mostrarMensaje("No fue posible conectar con el servidor: " + err.message, "error");
+      }
+    });
+
+    function cerrarSesion() {
+      sesion = null;
+      solicitudesCache = [];
+      sessionStorage.removeItem("portal_th_sesion");
+      document.getElementById("appView").classList.add("hidden");
+      document.getElementById("sessionBar").classList.add("hidden");
+      document.getElementById("loginView").classList.remove("hidden");
+    }
+
+    function iniciarApp() {
+      document.getElementById("loginView").classList.add("hidden");
+      document.getElementById("appView").classList.remove("hidden");
+      document.getElementById("sessionBar").classList.remove("hidden");
+      document.getElementById("userBadge").textContent =
+        `${sesion.nombre} (${sesion.rol} • ${sesion.sede})`;
+
+      const esTH = String(sesion.rol).toUpperCase() === "TH";
+      document.getElementById("liderView").classList.toggle("hidden", esTH);
+      document.getElementById("thView").classList.toggle("hidden", !esTH);
+
+      if (!esTH && (sesion.sede === "Chapinero" || sesion.sede === "Usaquén")) {
+        document.getElementById("sedeInput").value = sesion.sede;
+      }
+
+      cargarDatos();
+    }
+
+    async function cargarDatos() {
+      if (!sesion) return;
+      try {
+        const data = await apiGet({ usuario: sesion.usuario, rol: sesion.rol });
+        if (!data.ok) return mostrarMensaje(data.error || "Error cargando solicitudes", "error");
+        solicitudesCache = data.solicitudes || [];
+        if (String(sesion.rol).toUpperCase() === "TH") {
+          renderTH();
+        } else {
+          renderLider();
+        }
+      } catch (err) {
+        mostrarMensaje("Error al consultar datos: " + err.message, "error");
+      }
+    }
+
+    function badgeEstado(estado) {
+      if (estado === "Cerrada") return `<span class="badge b-cer">Cerrada</span>`;
+      if (estado === "En Trámite") return `<span class="badge b-tra">En Trámite</span>`;
+      return `<span class="badge b-rad">Radicada</span>`;
+    }
+
+    // LÍDER: RADICAR
+    document.getElementById("solicitudForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        action: "crear_solicitud",
+        usuario_solicitante: sesion.usuario,
+        nombre_solicitante: sesion.nombre,
+        sede: document.getElementById("sedeInput").value,
+        area_solicitante: sesion.area || "",
+        categoria: document.getElementById("categoriaInput").value,
+        dias_habiles: Number(document.getElementById("diasInput").value),
+        titulo: document.getElementById("tituloInput").value.trim(),
+        descripcion: document.getElementById("descripcionInput").value.trim()
+      };
+
+      const data = await apiPost(payload);
+      if (!data.ok) return mostrarMensaje(data.error || "No se pudo radicar", "error");
+      mostrarMensaje(`Radicado ${data.id_radicado} creado. Fecha límite hábil: ${data.fecha_limite}`);
+      document.getElementById("tituloInput").value = "";
+      document.getElementById("descripcionInput").value = "";
+      cargarDatos();
+    });
+
+    function renderLider() {
+      const tbody = document.getElementById("liderTablaBody");
+      if (!solicitudesCache.length) {
+        tbody.innerHTML = `<tr><td colspan="9" class="muted">Aún no has radicado solicitudes.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = solicitudesCache.map(s => {
+        const puedeReiterar = s.Estado !== "Cerrada";
+        return `
+          <tr>
+            <td><strong>${escapeHtml(s.ID_Radicado)}</strong><br><span class="muted">${escapeHtml(s.Fecha_Creacion)}</span></td>
+            <td><strong>${escapeHtml(s.Titulo)}</strong><br><span class="muted">${escapeHtml(s.Descripcion)}</span></td>
+            <td>${escapeHtml(s.Sede)}<br><span class="muted">${escapeHtml(s.Categoria)}</span></td>
+            <td>${escapeHtml(s.Dias_Habiles)} días hábiles</td>
+            <td>${escapeHtml(s.Fecha_Limite_Habil)}</td>
+            <td>${badgeEstado(s.Estado)}</td>
+            <td>${Number(s.Reiteraciones || 0)}</td>
+            <td>${escapeHtml(s.Respuesta_TH || "—")}</td>
+            <td>
+              ${puedeReiterar
+                ? `<button class="btn-outline btn-sm" onclick="reiterar('${escapeHtml(s.ID_Radicado)}')">Reiterar</button>`
+                : `<span class="muted">Cerrada</span>`}
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    async function reiterar(idRadicado) {
+      const nota = prompt("Motivo o comentario de reiteración (opcional):");
+      if (nota === null) return;
+      const data = await apiPost({
+        action: "reiterar_solicitud",
+        id_radicado: idRadicado,
+        nota_reiteracion: nota.trim() || "Reiteración de seguimiento"
+      });
+      if (!data.ok) return mostrarMensaje(data.error || "Error al reiterar", "error");
+      mostrarMensaje(`Solicitud ${idRadicado} reiterada (#${data.reiteraciones}).`);
+      cargarDatos();
+    }
+
+    // TALENTO HUMANO
+    function cambiarTabTH(tab) {
+      const esTareas = tab === "tareas";
+      document.getElementById("thTareasPanel").classList.toggle("hidden", !esTareas);
+      document.getElementById("thUsuariosPanel").classList.toggle("hidden", esTareas);
+      document.getElementById("tabTareasBtn").classList.toggle("active", esTareas);
+      document.getElementById("tabUsuariosBtn").classList.toggle("active", !esTareas);
+    }
+
+    function renderTH() {
+      const qSol = document.getElementById("filtroSolicitante").value.trim().toLowerCase();
+      const qSede = document.getElementById("filtroSede").value;
+      const qDias = document.getElementById("filtroDias").value;
+      const qEst = document.getElementById("filtroEstado").value;
+
+      const filtradas = solicitudesCache.filter(s => {
+        const solTexto = `${s.Nombre_Solicitante || ""} ${s.Usuario_Solicitante || ""}`.toLowerCase();
+        if (qSol && !solTexto.includes(qSol)) return false;
+        if (qSede && String(s.Sede) !== qSede) return false;
+        if (qDias && String(s.Dias_Habiles) !== qDias) return false;
+        if (qEst === "ACTIVAS" && s.Estado === "Cerrada") return false;
+        if (qEst && qEst !== "ACTIVAS" && String(s.Estado) !== qEst) return false;
+        return true;
+      });
+
+      const tbody = document.getElementById("thTablaBody");
+      if (!filtradas.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="muted">No hay solicitudes con los filtros seleccionados.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtradas.map((s, idx) => {
+        const idSafe = escapeHtml(s.ID_Radicado);
+        return `
+          <tr>
+            <td><strong>${idSafe}</strong><br><span class="muted">${escapeHtml(s.Categoria)}</span></td>
+            <td><strong>${escapeHtml(s.Nombre_Solicitante)}</strong><br><span class="muted">${escapeHtml(s.Sede)} • ${escapeHtml(s.Area_Solicitante || "")}</span></td>
+            <td><strong>${escapeHtml(s.Titulo)}</strong><br><span class="muted">${escapeHtml(s.Descripcion)}</span></td>
+            <td><strong>${escapeHtml(s.Dias_Habiles)}d</strong><br><span class="muted">Lím: ${escapeHtml(s.Fecha_Limite_Habil)}</span></td>
+            <td><strong>${Number(s.Reiteraciones || 0)}</strong>${s.Nota_Reiteracion ? `<br><span class="muted">${escapeHtml(s.Nota_Reiteracion)}</span>` : ""}</td>
+            <td>
+              <select id="est_${idx}">
+                <option value="Radicada" ${s.Estado === "Radicada" ? "selected" : ""}>Radicada</option>
+                <option value="En Trámite" ${s.Estado === "En Trámite" ? "selected" : ""}>En Trámite</option>
+                <option value="Cerrada" ${s.Estado === "Cerrada" ? "selected" : ""}>Cerrada</option>
+              </select>
+            </td>
+            <td>
+              <input type="text" id="resp_${idx}" value="${escapeHtml(s.Respuesta_TH || "")}" placeholder="Gestión o cierre..." />
+            </td>
+            <td>
+              <button class="btn-dark btn-sm" onclick="guardarGestion('${idSafe}', ${idx})">Guardar</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    async function guardarGestion(idRadicado, idx) {
+      const estado = document.getElementById(`est_${idx}`).value;
+      const respuesta = document.getElementById(`resp_${idx}`).value.trim();
+      const data = await apiPost({
+        action: "actualizar_estado",
+        rol: sesion.rol,
+        id_radicado: idRadicado,
+        estado,
+        respuesta_th: respuesta
+      });
+      if (!data.ok) return mostrarMensaje(data.error || "No se pudo actualizar", "error");
+      mostrarMensaje(`Solicitud ${idRadicado} actualizada a "${estado}".`);
+      cargarDatos();
+    }
+
+    document.getElementById("crearUsuarioForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const data = await apiPost({
+        action: "crear_usuario",
+        rol_solicitante: sesion.rol,
+        nombre: document.getElementById("uNombre").value.trim(),
+        usuario: document.getElementById("uUsuario").value.trim(),
+        password: document.getElementById("uPassword").value,
+        rol: document.getElementById("uRol").value,
+        sede: document.getElementById("uSede").value,
+        area: document.getElementById("uArea").value.trim()
+      });
+      if (!data.ok) return mostrarMensaje(data.error || "Error al crear usuario", "error");
+      mostrarMensaje(`Usuario creado (${data.id_usuario}). Ya puede iniciar sesión.`);
+      e.target.reset();
+    });
+
+    const guardada = sessionStorage.getItem("portal_th_sesion");
+    if (guardada) {
+      try {
+        sesion = JSON.parse(guardada);
+        if (sesion && sesion.usuario && sesion.rol) iniciarApp();
+      } catch (_) {}
+    }
+  </script>
+</body>
+</html>
