@@ -115,7 +115,7 @@
       letter-spacing: 0.2px;
     }
 
-    .session-bar { display: flex; align-items: center; gap: 10px; font-size: 0.88rem; }
+    .session-bar { display: flex; align-items: center; gap: 10px; font-size: 0.88rem; flex-wrap: wrap; }
 
     .container {
       position: relative;
@@ -176,7 +176,20 @@
     .btn-dark { background: var(--ink-dark); color: #fff; }
     .btn-outline { background: #fff; color: var(--ink-dark); border: 1px solid #cfd4dc; }
     .btn-outline:hover { background: var(--brand-red-soft); border-color: var(--brand-red); color: var(--brand-red-dark); }
+    .btn-approve { background: #059669; color: #fff; }
+    .btn-approve:hover { background: #047857; }
     .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
+
+    .link-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      color: var(--brand-red-dark);
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-decoration: underline;
+    }
+    .link-btn:hover { color: var(--brand-red); }
 
     .login-box { max-width: 430px; margin: 36px auto; text-align: left; }
     .login-header {
@@ -203,6 +216,19 @@
     .tab-btn { background: #e8e4dd; color: var(--ink-dark); }
     .tab-btn.active { background: var(--brand-red); color: #fff; }
 
+    .count-pill {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      background: rgba(255,255,255,0.22);
+    }
+    .tab-btn:not(.active) .count-pill {
+      background: var(--brand-red-soft);
+      color: var(--brand-red-dark);
+    }
+
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
     th, td { padding: 10px; border-bottom: 1px solid var(--border-soft); text-align: left; vertical-align: top; }
@@ -219,6 +245,27 @@
     .b-rad { background: var(--info-bg); color: var(--info-text); }
     .b-tra { background: var(--warn-bg); color: var(--warn-text); }
     .b-cer { background: var(--ok-bg); color: var(--ok-text); }
+
+    /* Modal para solicitud automática de cambio / recuperación de clave */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 420px;
+      background: #fff;
+      border-radius: 12px;
+      border-top: 4px solid var(--brand-red);
+      padding: 22px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.2);
+    }
 
     .hidden { display: none !important; }
     .muted { color: var(--ink-muted); font-size: 0.82rem; }
@@ -247,6 +294,7 @@
     </div>
     <div id="sessionBar" class="session-bar hidden">
       <span id="userBadge"></span>
+      <button id="btnCambioClaveHeader" class="btn-outline btn-sm hidden" onclick="abrirModalClave('Cambio de contraseña', sesion ? sesion.usuario : '')">Cambiar clave</button>
       <button class="btn-outline btn-sm" onclick="cargarDatos()">Actualizar</button>
       <button class="btn-dark btn-sm" onclick="cerrarSesion()">Salir</button>
     </div>
@@ -267,9 +315,14 @@
           <label for="loginUsuario">Usuario o correo</label>
           <input type="text" id="loginUsuario" required autocomplete="username" />
         </div>
-        <div style="margin-bottom:16px;">
+        <div style="margin-bottom:10px;">
           <label for="loginPassword">Contraseña</label>
           <input type="password" id="loginPassword" required autocomplete="current-password" />
+        </div>
+        <div style="margin-bottom:16px; text-align:right;">
+          <button type="button" class="link-btn" onclick="abrirModalClave('Recuperación por olvido', document.getElementById('loginUsuario').value.trim())">
+            ¿Olvidaste tu contraseña o deseas cambiarla?
+          </button>
         </div>
         <button type="submit" class="btn-primary" style="width:100%;">Ingresar</button>
       </form>
@@ -349,6 +402,9 @@
       <section id="thView" class="hidden">
         <div class="tabs">
           <button class="tab-btn active" id="tabTareasBtn" onclick="cambiarTabTH('tareas')">Tareas por gestionar</button>
+          <button class="tab-btn" id="tabClavesBtn" onclick="cambiarTabTH('claves')">
+            Solicitudes de clave <span id="clavesCount" class="count-pill">0</span>
+          </button>
           <button class="tab-btn" id="tabUsuariosBtn" onclick="cambiarTabTH('usuarios')">Crear usuario / clave</button>
         </div>
 
@@ -407,6 +463,29 @@
           </div>
         </div>
 
+        <!-- FLUJO AUTOMÁTICO DE SOLICITUDES DE CAMBIO / RECUPERACIÓN DE CONTRASEÑA -->
+        <div id="thClavesPanel" class="card hidden">
+          <h2>Solicitudes automáticas de cambio / recuperación de clave</h2>
+          <p class="muted" style="margin-bottom:14px;">
+            Actividad automática del sistema (no radicada como PQRSF). Al aprobar, la nueva contraseña queda aplicada de inmediato para el usuario.
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID Solicitud</th>
+                  <th>Fecha</th>
+                  <th>Usuario / Líder</th>
+                  <th>Sede / Área</th>
+                  <th>Tipo</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody id="thClavesBody"></tbody>
+            </table>
+          </div>
+        </div>
+
         <div id="thUsuariosPanel" class="card hidden">
           <h2>Asignar usuario y contraseña a líderes</h2>
           <form id="crearUsuarioForm">
@@ -453,11 +532,37 @@
     </main>
   </div>
 
+  <!-- MODAL SOLICITUD DE CAMBIO / RECUPERACIÓN DE CONTRASEÑA -->
+  <div id="claveModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h2 id="claveModalTitulo" style="margin-bottom:6px;">Cambio o recuperación de contraseña</h2>
+      <p class="muted" style="margin-bottom:14px;">
+        Se enviará automáticamente a Talento Humano para aprobación. Una vez aprobada, podrás ingresar con tu nueva clave.
+      </p>
+      <form id="solicitarClaveForm">
+        <input type="hidden" id="claveTipoInput" value="Cambio de contraseña" />
+        <div style="margin-bottom:12px;">
+          <label for="claveUsuarioInput">Usuario o correo</label>
+          <input type="text" id="claveUsuarioInput" required />
+        </div>
+        <div style="margin-bottom:16px;">
+          <label for="claveNuevaInput">Nueva contraseña deseada</label>
+          <input type="password" id="claveNuevaInput" minlength="4" required />
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button type="button" class="btn-outline" onclick="cerrarModalClave()">Cancelar</button>
+          <button type="submit" class="btn-primary">Enviar solicitud</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbxbKBSTu1ECE2HSrauVADNpRyDnB3ZMZUIwTxfakKAQzlKlw95RBe35O5nQov5w54G0/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbzpnMFU4avtb_TwYO22Gp1gs_pHgx-Q0MghqrtYSaggq2Z7KGIzugqg_Gxo2CkWHRHk/exec";
 
     let sesion = null;
     let solicitudesCache = [];
+    let solicitudesClaveCache = [];
 
     function mostrarMensaje(texto, tipo = "ok") {
       const el = document.getElementById("globalMsg");
@@ -508,9 +613,11 @@
     function cerrarSesion() {
       sesion = null;
       solicitudesCache = [];
+      solicitudesClaveCache = [];
       sessionStorage.removeItem("portal_th_sesion");
       document.getElementById("appView").classList.add("hidden");
       document.getElementById("sessionBar").classList.add("hidden");
+      document.getElementById("btnCambioClaveHeader").classList.add("hidden");
       document.getElementById("loginView").classList.remove("hidden");
     }
 
@@ -524,6 +631,7 @@
       const esTH = String(sesion.rol).toUpperCase() === "TH";
       document.getElementById("liderView").classList.toggle("hidden", esTH);
       document.getElementById("thView").classList.toggle("hidden", !esTH);
+      document.getElementById("btnCambioClaveHeader").classList.toggle("hidden", esTH);
 
       if (!esTH && (sesion.sede === "Chapinero" || sesion.sede === "Usaquén")) {
         document.getElementById("sedeInput").value = sesion.sede;
@@ -535,11 +643,14 @@
     async function cargarDatos() {
       if (!sesion) return;
       try {
+        const esTH = String(sesion.rol).toUpperCase() === "TH";
         const data = await apiGet({ usuario: sesion.usuario, rol: sesion.rol });
         if (!data.ok) return mostrarMensaje(data.error || "Error cargando solicitudes", "error");
         solicitudesCache = data.solicitudes || [];
-        if (String(sesion.rol).toUpperCase() === "TH") {
+
+        if (esTH) {
           renderTH();
+          await cargarSolicitudesClave();
         } else {
           renderLider();
         }
@@ -621,10 +732,16 @@
     // TALENTO HUMANO
     function cambiarTabTH(tab) {
       const esTareas = tab === "tareas";
+      const esClaves = tab === "claves";
+      const esUsuarios = tab === "usuarios";
+
       document.getElementById("thTareasPanel").classList.toggle("hidden", !esTareas);
-      document.getElementById("thUsuariosPanel").classList.toggle("hidden", esTareas);
+      document.getElementById("thClavesPanel").classList.toggle("hidden", !esClaves);
+      document.getElementById("thUsuariosPanel").classList.toggle("hidden", !esUsuarios);
+
       document.getElementById("tabTareasBtn").classList.toggle("active", esTareas);
-      document.getElementById("tabUsuariosBtn").classList.toggle("active", !esTareas);
+      document.getElementById("tabClavesBtn").classList.toggle("active", esClaves);
+      document.getElementById("tabUsuariosBtn").classList.toggle("active", esUsuarios);
     }
 
     function renderTH() {
@@ -689,6 +806,89 @@
       if (!data.ok) return mostrarMensaje(data.error || "No se pudo actualizar", "error");
       mostrarMensaje(`Solicitud ${idRadicado} actualizada a "${estado}".`);
       cargarDatos();
+    }
+
+    // SOLICITUDES DE CAMBIO / RECUPERACIÓN DE CLAVE
+    function abrirModalClave(tipo, usuarioPrellenado = "") {
+      document.getElementById("claveTipoInput").value = tipo;
+      document.getElementById("claveModalTitulo").textContent = tipo;
+      document.getElementById("claveUsuarioInput").value = usuarioPrellenado || "";
+      document.getElementById("claveNuevaInput").value = "";
+      document.getElementById("claveModal").classList.remove("hidden");
+    }
+
+    function cerrarModalClave() {
+      document.getElementById("claveModal").classList.add("hidden");
+      document.getElementById("solicitarClaveForm").reset();
+    }
+
+    document.getElementById("solicitarClaveForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const usuario = document.getElementById("claveUsuarioInput").value.trim();
+      const nueva_password = document.getElementById("claveNuevaInput").value;
+      const tipo = document.getElementById("claveTipoInput").value;
+
+      try {
+        const data = await apiPost({
+          action: "solicitar_cambio_clave",
+          usuario,
+          nueva_password,
+          tipo
+        });
+        if (!data.ok) return mostrarMensaje(data.error || "No se pudo enviar la solicitud de clave", "error");
+        cerrarModalClave();
+        mostrarMensaje(`Solicitud ${data.id_solicitud} enviada a Talento Humano para aprobación.`);
+      } catch (err) {
+        mostrarMensaje("Error al enviar solicitud de clave: " + err.message, "error");
+      }
+    });
+
+    async function cargarSolicitudesClave() {
+      try {
+        const data = await apiGet({ tipo: "claves", rol: sesion.rol });
+        if (!data.ok) return;
+        solicitudesClaveCache = data.solicitudes_clave || [];
+        renderClavesTH();
+      } catch (_) {}
+    }
+
+    function renderClavesTH() {
+      document.getElementById("clavesCount").textContent = solicitudesClaveCache.length;
+      const tbody = document.getElementById("thClavesBody");
+      if (!solicitudesClaveCache.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="muted">No hay solicitudes de cambio o recuperación de clave pendientes.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = solicitudesClaveCache.map(item => {
+        const idSafe = escapeHtml(item.ID_Solicitud_Clave);
+        return `
+          <tr>
+            <td><strong>${idSafe}</strong></td>
+            <td>${escapeHtml(item.Fecha_Solicitud)}</td>
+            <td><strong>${escapeHtml(item.Nombre)}</strong><br><span class="muted">${escapeHtml(item.Usuario)}</span></td>
+            <td>${escapeHtml(item.Sede)}<br><span class="muted">${escapeHtml(item.Area || "")}</span></td>
+            <td><span class="badge b-tra">${escapeHtml(item.Tipo || "Cambio de clave")}</span></td>
+            <td>
+              <button class="btn-approve btn-sm" onclick="aprobarCambioClave('${idSafe}', '${escapeHtml(item.Usuario)}')">Aprobar</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    async function aprobarCambioClave(idSolicitudClave, usuarioObjetivo) {
+      try {
+        const data = await apiPost({
+          action: "aprobar_cambio_clave",
+          rol_solicitante: sesion.rol,
+          id_solicitud_clave: idSolicitudClave
+        });
+        if (!data.ok) return mostrarMensaje(data.error || "No se pudo aprobar el cambio de clave", "error");
+        mostrarMensaje(`Contraseña aprobada y actualizada para el usuario ${usuarioObjetivo}.`);
+        await cargarSolicitudesClave();
+      } catch (err) {
+        mostrarMensaje("Error al aprobar cambio de clave: " + err.message, "error");
+      }
     }
 
     document.getElementById("crearUsuarioForm").addEventListener("submit", async (e) => {
