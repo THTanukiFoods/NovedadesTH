@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Portal Talento Humano — Solicitudes y Seguimiento</title>
+  <link rel="icon" type="image/png" href="https://lh3.googleusercontent.com/d/1vqNEsuYR8NW2zxw2JR4b_a9H4j-in9a_" />
   <style>
     :root {
       --brand-red: #d90b1c;
@@ -21,6 +22,8 @@
       --warn-text: #92400e;
       --info-bg: #f3f4f6;
       --info-text: #1f2937;
+      --des-bg: #f1f5f9;
+      --des-text: #475569;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
@@ -137,6 +140,17 @@
       box-shadow: 0 4px 14px rgba(31, 35, 40, 0.05);
     }
 
+    .card-header-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .card-header-row h2 { margin-bottom: 0; }
+    .filter-inline { min-width: 240px; }
+
     h2 { font-size: 1.15rem; margin-bottom: 14px; color: var(--ink-dark); }
     h3 { font-size: 1rem; margin-bottom: 10px; color: var(--ink-dark); }
 
@@ -176,9 +190,12 @@
     .btn-dark { background: var(--ink-dark); color: #fff; }
     .btn-outline { background: #fff; color: var(--ink-dark); border: 1px solid #cfd4dc; }
     .btn-outline:hover { background: var(--brand-red-soft); border-color: var(--brand-red); color: var(--brand-red-dark); }
+    .btn-danger-outline { background: #fff; color: #991b1b; border: 1px solid #fecaca; }
+    .btn-danger-outline:hover { background: #fef2f2; border-color: #ef4444; }
     .btn-approve { background: #059669; color: #fff; }
     .btn-approve:hover { background: #047857; }
     .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
+    .acciones-cell { display: flex; flex-direction: column; gap: 6px; min-width: 92px; }
 
     .link-btn {
       background: none;
@@ -245,6 +262,7 @@
     .b-rad { background: var(--info-bg); color: var(--info-text); }
     .b-tra { background: var(--warn-bg); color: var(--warn-text); }
     .b-cer { background: var(--ok-bg); color: var(--ok-text); }
+    .b-des { background: var(--des-bg); color: var(--des-text); }
 
     /* Modal para solicitud automática de cambio / recuperación de clave */
     .modal-backdrop {
@@ -273,6 +291,7 @@
     @media (max-width: 720px) {
       .container { padding: 0 18px; margin: 14px auto; }
       .greca-left, .greca-right, .deco-koi, .deco-casa { display: none; }
+      .filter-inline { width: 100%; min-width: 0; }
     }
   </style>
 </head>
@@ -376,7 +395,20 @@
         </div>
 
         <div class="card">
-          <h2>Mis solicitudes</h2>
+          <div class="card-header-row">
+            <h2>Mis solicitudes</h2>
+            <div class="filter-inline">
+              <label for="filtroEstadoLider">Filtrar por estado</label>
+              <select id="filtroEstadoLider" onchange="renderLider()">
+                <option value="ACTIVAS" selected>Activas (Radicada / En Trámite)</option>
+                <option value="Radicada">Radicadas</option>
+                <option value="En Trámite">En Trámite</option>
+                <option value="Cerrada">Cerradas</option>
+                <option value="Cerrada / Desistimiento">Cerrada / Desistimiento</option>
+                <option value="TODAS">Todas (incluye Cerradas)</option>
+              </select>
+            </div>
+          </div>
           <div class="table-wrap">
             <table>
               <thead>
@@ -440,6 +472,7 @@
                 <option value="Radicada">Radicada</option>
                 <option value="En Trámite">En Trámite</option>
                 <option value="Cerrada">Cerrada</option>
+                <option value="Cerrada / Desistimiento">Cerrada / Desistimiento</option>
               </select>
             </div>
           </div>
@@ -558,7 +591,7 @@
   </div>
 
   <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbzpnMFU4avtb_TwYO22Gp1gs_pHgx-Q0MghqrtYSaggq2Z7KGIzugqg_Gxo2CkWHRHk/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbxuKlE2b_xwiBS3_AzU-dWX6jxh3wZHly9Lm8AkFLn_ePlvqEG85bXF4i3nmM8lgMfJ/exec";
 
     let sesion = null;
     let solicitudesCache = [];
@@ -577,6 +610,34 @@
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
+    }
+
+    function formatearFechaCorta(valor) {
+      if (!valor) return "";
+      const s = String(valor);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      const d = new Date(s);
+      if (isNaN(d.getTime())) return s;
+      return d.toLocaleDateString("es-CO", { year: "numeric", month: "2-digit", day: "2-digit" });
+    }
+
+    function formatearFechaHora(valor) {
+      if (!valor) return "";
+      const s = String(valor);
+      const d = new Date(s);
+      if (isNaN(d.getTime())) return s;
+      return d.toLocaleString("es-CO", {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    }
+
+    function esEstadoCerrado(estado) {
+      const est = String(estado || "").trim();
+      return est === "Cerrada" || est === "Cerrada / Desistimiento";
     }
 
     async function apiPost(bodyObj) {
@@ -660,6 +721,7 @@
     }
 
     function badgeEstado(estado) {
+      if (estado === "Cerrada / Desistimiento") return `<span class="badge b-des">Cerrada / Desistimiento</span>`;
       if (estado === "Cerrada") return `<span class="badge b-cer">Cerrada</span>`;
       if (estado === "En Trámite") return `<span class="badge b-tra">En Trámite</span>`;
       return `<span class="badge b-rad">Radicada</span>`;
@@ -689,27 +751,45 @@
     });
 
     function renderLider() {
+      const filtroSelect = document.getElementById("filtroEstadoLider");
+      const filtroVal = filtroSelect ? filtroSelect.value : "ACTIVAS";
+
+      const filtradas = solicitudesCache.filter(s => {
+        const estado = String(s.Estado || "");
+        if (filtroVal === "ACTIVAS") return estado === "Radicada" || estado === "En Trámite";
+        if (filtroVal === "TODAS") return true;
+        return estado === filtroVal;
+      });
+
       const tbody = document.getElementById("liderTablaBody");
-      if (!solicitudesCache.length) {
-        tbody.innerHTML = `<tr><td colspan="9" class="muted">Aún no has radicado solicitudes.</td></tr>`;
+      if (!filtradas.length) {
+        const textoVacio = filtroVal === "ACTIVAS"
+          ? "No tienes solicitudes activas (radicadas o en trámite)."
+          : "No hay solicitudes que coincidan con el filtro seleccionado.";
+        tbody.innerHTML = `<tr><td colspan="9" class="muted">${textoVacio}</td></tr>`;
         return;
       }
-      tbody.innerHTML = solicitudesCache.map(s => {
-        const puedeReiterar = s.Estado !== "Cerrada";
+
+      tbody.innerHTML = filtradas.map(s => {
+        const cerrada = esEstadoCerrado(s.Estado);
+        const idSafe = escapeHtml(s.ID_Radicado);
         return `
           <tr>
-            <td><strong>${escapeHtml(s.ID_Radicado)}</strong><br><span class="muted">${escapeHtml(s.Fecha_Creacion)}</span></td>
+            <td><strong>${idSafe}</strong><br><span class="muted">${escapeHtml(formatearFechaHora(s.Fecha_Creacion))}</span></td>
             <td><strong>${escapeHtml(s.Titulo)}</strong><br><span class="muted">${escapeHtml(s.Descripcion)}</span></td>
             <td>${escapeHtml(s.Sede)}<br><span class="muted">${escapeHtml(s.Categoria)}</span></td>
             <td>${escapeHtml(s.Dias_Habiles)} días hábiles</td>
-            <td>${escapeHtml(s.Fecha_Limite_Habil)}</td>
+            <td>${escapeHtml(formatearFechaCorta(s.Fecha_Limite_Habil))}</td>
             <td>${badgeEstado(s.Estado)}</td>
             <td>${Number(s.Reiteraciones || 0)}</td>
             <td>${escapeHtml(s.Respuesta_TH || "—")}</td>
             <td>
-              ${puedeReiterar
-                ? `<button class="btn-outline btn-sm" onclick="reiterar('${escapeHtml(s.ID_Radicado)}')">Reiterar</button>`
-                : `<span class="muted">Cerrada</span>`}
+              ${!cerrada
+                ? `<div class="acciones-cell">
+                     <button class="btn-outline btn-sm" onclick="reiterar('${idSafe}')">Reiterar</button>
+                     <button class="btn-danger-outline btn-sm" onclick="desistir('${idSafe}')">Desistir</button>
+                   </div>`
+                : `<span class="muted">${escapeHtml(s.Estado)}</span>`}
             </td>
           </tr>
         `;
@@ -727,6 +807,26 @@
       if (!data.ok) return mostrarMensaje(data.error || "Error al reiterar", "error");
       mostrarMensaje(`Solicitud ${idRadicado} reiterada (#${data.reiteraciones}).`);
       cargarDatos();
+    }
+
+    async function desistir(idRadicado) {
+      const confirmar = confirm(`¿Estás seguro de desistir de la solicitud ${idRadicado}? Pasará a estado "Cerrada / Desistimiento".`);
+      if (!confirmar) return;
+      const motivo = prompt("Motivo del desistimiento (opcional):");
+      if (motivo === null) return;
+
+      try {
+        const data = await apiPost({
+          action: "desistir_solicitud",
+          id_radicado: idRadicado,
+          motivo_desistimiento: motivo.trim()
+        });
+        if (!data.ok) return mostrarMensaje(data.error || "No se pudo registrar el desistimiento", "error");
+        mostrarMensaje(`Solicitud ${idRadicado} marcada como "Cerrada / Desistimiento".`);
+        cargarDatos();
+      } catch (err) {
+        mostrarMensaje("Error al desistir: " + err.message, "error");
+      }
     }
 
     // TALENTO HUMANO
@@ -755,7 +855,7 @@
         if (qSol && !solTexto.includes(qSol)) return false;
         if (qSede && String(s.Sede) !== qSede) return false;
         if (qDias && String(s.Dias_Habiles) !== qDias) return false;
-        if (qEst === "ACTIVAS" && s.Estado === "Cerrada") return false;
+        if (qEst === "ACTIVAS" && esEstadoCerrado(s.Estado)) return false;
         if (qEst && qEst !== "ACTIVAS" && String(s.Estado) !== qEst) return false;
         return true;
       });
@@ -768,18 +868,20 @@
 
       tbody.innerHTML = filtradas.map((s, idx) => {
         const idSafe = escapeHtml(s.ID_Radicado);
+        const estActual = String(s.Estado || "Radicada");
         return `
           <tr>
             <td><strong>${idSafe}</strong><br><span class="muted">${escapeHtml(s.Categoria)}</span></td>
             <td><strong>${escapeHtml(s.Nombre_Solicitante)}</strong><br><span class="muted">${escapeHtml(s.Sede)} • ${escapeHtml(s.Area_Solicitante || "")}</span></td>
             <td><strong>${escapeHtml(s.Titulo)}</strong><br><span class="muted">${escapeHtml(s.Descripcion)}</span></td>
-            <td><strong>${escapeHtml(s.Dias_Habiles)}d</strong><br><span class="muted">Lím: ${escapeHtml(s.Fecha_Limite_Habil)}</span></td>
+            <td><strong>${escapeHtml(s.Dias_Habiles)}d</strong><br><span class="muted">Lím: ${escapeHtml(formatearFechaCorta(s.Fecha_Limite_Habil))}</span></td>
             <td><strong>${Number(s.Reiteraciones || 0)}</strong>${s.Nota_Reiteracion ? `<br><span class="muted">${escapeHtml(s.Nota_Reiteracion)}</span>` : ""}</td>
             <td>
               <select id="est_${idx}">
-                <option value="Radicada" ${s.Estado === "Radicada" ? "selected" : ""}>Radicada</option>
-                <option value="En Trámite" ${s.Estado === "En Trámite" ? "selected" : ""}>En Trámite</option>
-                <option value="Cerrada" ${s.Estado === "Cerrada" ? "selected" : ""}>Cerrada</option>
+                <option value="Radicada" ${estActual === "Radicada" ? "selected" : ""}>Radicada</option>
+                <option value="En Trámite" ${estActual === "En Trámite" ? "selected" : ""}>En Trámite</option>
+                <option value="Cerrada" ${estActual === "Cerrada" ? "selected" : ""}>Cerrada</option>
+                <option value="Cerrada / Desistimiento" ${estActual === "Cerrada / Desistimiento" ? "selected" : ""}>Cerrada / Desistimiento</option>
               </select>
             </td>
             <td>
@@ -864,7 +966,7 @@
         return `
           <tr>
             <td><strong>${idSafe}</strong></td>
-            <td>${escapeHtml(item.Fecha_Solicitud)}</td>
+            <td>${escapeHtml(formatearFechaHora(item.Fecha_Solicitud))}</td>
             <td><strong>${escapeHtml(item.Nombre)}</strong><br><span class="muted">${escapeHtml(item.Usuario)}</span></td>
             <td>${escapeHtml(item.Sede)}<br><span class="muted">${escapeHtml(item.Area || "")}</span></td>
             <td><span class="badge b-tra">${escapeHtml(item.Tipo || "Cambio de clave")}</span></td>
